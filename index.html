@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101C29">
+
+    <title>TravelMate</title>
+
+    <!-- PWA Settings -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+
+    <!-- Leaflet Map -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <!-- TravelMate Design -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="app-header">
+        <div>
+            <h1>TravelMate</h1>
+            <p>Your Journey. Your Direction.</p>
+        </div>
+
+        <button class="menu-button">☰</button>
+    </header>
+
+    <main class="map-container">
+
+        <div class="map-placeholder">
+
+            <div id="map"></div>
+
+            <div class="compass-panel">
+                <div class="compass-direction" id="compassDirection">N</div>
+
+                <div class="compass-circle">
+                    <span class="compass-needle" id="compassNeedle">▲</span>
+                </div>
+
+                <div class="compass-degree" id="compassDegree">0°</div>
+            </div>
+
+            <div class="map-icon">📍</div>
+            <h2>Your journey starts here</h2>
+            <p>GPS map will appear here</p>
+
+        </div>
+
+        <section class="travel-panel">
+
+            <div class="activity-selector">
+                <label for="activityMode">ACTIVITY MODE</label>
+
+                <select id="activityMode">
+                    <option value="walking">Walking</option>
+                    <option value="jogging">Jogging</option>
+                    <option value="cycling">Cycling</option>
+                    <option value="driving">Driving</option>
+                    <option value="motorcycle">Motorcycle</option>
+                </select>
+            </div>
+
+            <div class="activity-status" id="activityStatus">
+                WALKING MODE
+            </div>
+
+            <div class="speed-display">
+                <span class="speed-number" id="speedValue">0</span>
+                <span class="speed-unit">km/h</span>
+            </div>
+
+            <div class="pace-display" id="paceDisplay">
+                PACE: -- min/km
+            </div>
+
+            <div class="travel-stats">
+
+                <div class="stat">
+                    <span>Distance</span>
+                    <strong>0.00 km</strong>
+                </div>
+
+                <div class="stat">
+                    <span>Duration</span>
+                    <strong>00:00:00</strong>
+                </div>
+
+                <div class="stat">
+                    <span>Average</span>
+                    <strong>0 km/h</strong>
+                </div>
+
+                <div class="stat">
+                    <span id="paceStatLabel">Pace</span>
+                    <strong id="paceStat">-- min/km</strong>
+                </div>
+
+                <div class="stat">
+                    <span>Max Speed</span>
+                    <strong>0 km/h</strong>
+                </div>
+
+            </div>
+
+            <button class="start-button">START JOURNEY</button>
+
+            <button class="pause-button" id="pauseButton" disabled>
+                PAUSE JOURNEY
+            </button>
+
+        </section>
+
+        <!-- Journey History -->
+        <section class="history-panel">
+
+            <h2>Journey History</h2>
+            <p>Your completed journeys will appear here.</p>
+
+            <button id="clearAllHistoryButton" class="clear-history-button">
+                CLEAR ALL HISTORY
+            </button>
+
+            <div id="journeyHistory">
+                <p class="empty-history">
+                    No journeys recorded yet.
+                </p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Leaflet Map Library -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- TravelMate Application -->
+    <script src="app.js"></script>
+
+    <!-- Register Service Worker -->
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", function () {
+                navigator.serviceWorker.register("./service-worker.js")
+                    .then(function (registration) {
+                        console.log("TravelMate Service Worker registered:",
+                                    registration.scope);
+                    })
+                    .catch(function (error) {
+                        console.error("Service Worker registration failed:",
+                                      error);
+                    });
+            });
+        }
+    </script>
+
+</body>
+</html>
