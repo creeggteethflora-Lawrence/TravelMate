@@ -26,8 +26,9 @@ body {
 h1 {
     color: var(--green);
 }
+
 /* =================================
-   TravelMate - Main Screen Layout
+   Header
 ================================= */
 
 .app-header {
@@ -57,6 +58,10 @@ h1 {
     font-size: 20px;
 }
 
+/* =================================
+   Main Layout and Map
+================================= */
+
 .map-container {
     padding: 0 15px 20px;
 }
@@ -77,20 +82,100 @@ h1 {
     z-index: 1;
 }
 
-.map-icon {
-    font-size: 40px;
-    margin-bottom: 12px;
+/* Hide the original placeholder text
+   when the real map is displayed */
+
+.map-icon,
+.map-placeholder > h2,
+.map-placeholder > p {
+    display: none;
 }
 
-.map-placeholder h2 {
-    font-size: 17px;
-    margin-bottom: 8px;
+/* =================================
+   Compass Panel
+================================= */
+
+.compass-panel {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 76px;
+    padding: 8px 5px;
+    background: rgba(16, 28, 41, 0.94);
+    border: 1px solid var(--green);
+    border-radius: 15px;
+    text-align: center;
+    z-index: 1000;
+    pointer-events: auto;
 }
 
-.map-placeholder p {
-    color: var(--muted);
+.compass-direction {
+    color: var(--green);
     font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 5px;
 }
+
+.compass-circle {
+    width: 38px;
+    height: 38px;
+    margin: auto;
+    border: 1px solid var(--muted);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.compass-needle {
+    color: var(--green);
+    font-size: 20px;
+}
+
+.compass-degree {
+    color: var(--white);
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+/* Map orientation button */
+
+#mapOrientationButton {
+    width: 100%;
+    margin-top: 8px;
+    padding: 7px 3px;
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    background: #192A3A;
+    color: var(--green);
+    font-size: 9px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* =================================
+   GPS Location Marker
+================================= */
+
+.user-location-icon {
+    background: transparent;
+    border: none;
+}
+
+.location-dot {
+    width: 24px;
+    height: 24px;
+    background: #2785FF;
+    border: 4px solid #FFFFFF;
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 5px rgba(39, 133, 255, 0.25),
+        0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* =================================
+   Travel Panel
+================================= */
 
 .travel-panel {
     background: var(--panel);
@@ -98,6 +183,47 @@ h1 {
     padding: 22px 18px;
     margin-top: 15px;
 }
+
+.activity-selector {
+    margin-bottom: 20px;
+}
+
+.activity-selector label {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin-bottom: 9px;
+}
+
+.activity-selector select {
+    width: 100%;
+    padding: 13px;
+    background: var(--background);
+    color: var(--white);
+    border: 1px solid #34485A;
+    border-radius: 12px;
+    font-size: 14px;
+    outline: none;
+}
+
+.activity-selector select:focus {
+    border-color: var(--green);
+}
+
+/* Activity Status */
+
+.activity-status {
+    text-align: center;
+    color: var(--green);
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+}
+
+/* Speed Display */
 
 .speed-display {
     text-align: center;
@@ -114,6 +240,19 @@ h1 {
     font-size: 17px;
     color: var(--muted);
 }
+
+/* Pace Display */
+
+.pace-display {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin-bottom: 18px;
+}
+
+/* Journey Statistics */
 
 .travel-stats {
     display: grid;
@@ -135,6 +274,10 @@ h1 {
     font-size: 15px;
 }
 
+/* =================================
+   Start and Pause Buttons
+================================= */
+
 .start-button {
     width: 100%;
     margin-top: 22px;
@@ -142,130 +285,12 @@ h1 {
     border: none;
     border-radius: 14px;
     background: var(--green);
-    color: #101C29;
+    color: var(--background);
     font-size: 15px;
     font-weight: bold;
     letter-spacing: 1px;
+    cursor: pointer;
 }
-/* =================================
-   TravelMate - Compass Display
-================================= */
-
-.map-placeholder {
-    position: relative;
-}
-
-.compass-panel {
-    position: absolute;
-    top: 15px;
-    right: 15px;
-    width: 65px;
-    padding: 8px 5px;
-    background: rgba(16, 28, 41, 0.9);
-    border: 1px solid #42D6B0;
-    border-radius: 15px;
-    text-align: center;
-    z-index: 2;
-}
-
-.compass-direction {
-    color: #42D6B0;
-    font-size: 13px;
-    font-weight: bold;
-    margin-bottom: 5px;
-}
-
-.compass-circle {
-    width: 38px;
-    height: 38px;
-    margin: auto;
-    border: 1px solid #91A3B5;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.compass-needle {
-    color: #42D6B0;
-    font-size: 20px;
-}
-
-.compass-degree {
-    color: #FFFFFF;
-    font-size: 11px;
-    margin-top: 5px;
-}
-/* =================================
-   TravelMate - GPS Location Marker
-================================= */
-
-.user-location-icon {
-    background: transparent;
-    border: none;
-}
-
-.location-dot {
-    width: 24px;
-    height: 24px;
-    background: #2785FF;
-    border: 4px solid #FFFFFF;
-    border-radius: 50%;
-    box-shadow: 0 0 0 5px rgba(39, 133, 255, 0.25),
-                0 2px 8px rgba(0, 0, 0, 0.4);
-}
-/* =================================
-   TravelMate - Activity Selector
-================================= */
-
-.activity-selector {
-    margin-bottom: 20px;
-}
-
-.activity-selector label {
-    display: block;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: bold;
-    letter-spacing: 1px;
-    margin-bottom: 9px;
-}
-
-.activity-selector select {
-    width: 100%;
-    padding: 13px;
-    background: #101C29;
-    color: var(--white);
-    border: 1px solid #34485A;
-    border-radius: 12px;
-    font-size: 14px;
-    outline: none;
-}
-
-.activity-selector select:focus {
-    border-color: var(--green);
-}
-/* Activity Status */
-
-.activity-status {
-    text-align: center;
-    color: var(--green);
-    font-size: 11px;
-    font-weight: bold;
-    letter-spacing: 2px;
-    margin-bottom: 5px;
-}
-/* Pace Display */
-
-.pace-display {
-    text-align: center;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: bold;
-    letter-spacing: 1px;
-    margin-bottom: 18px;
-}
-/* Pause and Resume Button */
 
 .pause-button {
     width: 100%;
@@ -285,8 +310,9 @@ h1 {
     opacity: 0.4;
     cursor: not-allowed;
 }
+
 /* =================================
-   TravelMate - Journey History
+   Journey History
 ================================= */
 
 .history-panel {
@@ -295,7 +321,7 @@ h1 {
     background: #172635;
     border: 1px solid #26394B;
     border-radius: 16px;
-    color: #FFFFFF;
+    color: var(--white);
 }
 
 .history-panel h2 {
@@ -312,12 +338,11 @@ h1 {
     padding: 20px 0;
     text-align: center;
 }
-/* Journey History Entry */
 
 .history-entry {
     margin-top: 12px;
     padding: 14px;
-    background: #101C29;
+    background: var(--background);
     border: 1px solid #26394B;
     border-radius: 12px;
 }
@@ -330,4 +355,52 @@ h1 {
 
 .history-entry p {
     margin: 5px 0;
+}
+
+/* =================================
+   Clear History Button
+================================= */
+
+.clear-history-button {
+    margin-top: 15px;
+    padding: 10px 14px;
+    border: 1px solid #D96B6B;
+    border-radius: 8px;
+    background: transparent;
+    color: #FF8888;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* =================================
+   Mobile Layout
+================================= */
+
+@media (max-width: 480px) {
+
+    .app-header {
+        padding: 16px;
+    }
+
+    .map-container {
+        padding: 0 10px 20px;
+    }
+
+    .map-placeholder {
+        height: 42vh;
+        min-height: 280px;
+    }
+
+    .travel-panel {
+        padding: 20px 15px;
+    }
+
+    .speed-number {
+        font-size: 68px;
+    }
+
+    .history-panel {
+        margin: 15px 10px;
+    }
 }
