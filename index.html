@@ -45,6 +45,10 @@
                 </div>
 
                 <div class="compass-degree" id="compassDegree">0°</div>
+
+                <button id="mapOrientationButton" type="button">
+                    MAP NORTH
+                </button>
             </div>
 
             <div class="map-icon">📍</div>
@@ -140,6 +144,9 @@
     <!-- Leaflet Map Library -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+    <!-- Leaflet Map Rotation Plugin -->
+    <script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
+
     <!-- TravelMate Application -->
     <script src="app.js"></script>
 
@@ -156,8 +163,8 @@
                         console.error("Service Worker registration failed:",
                                       error);
                     });
-            });
         }
+        });
     </script>
 
 </body>
