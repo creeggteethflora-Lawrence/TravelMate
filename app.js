@@ -632,9 +632,7 @@ function startGPSTracking() {
 function handleGPSPosition(position) {
 
     const latitude = position.coords.latitude;
-
     const longitude = position.coords.longitude;
-
     const accuracy = position.coords.accuracy;
 
     const now = Date.now();
@@ -644,8 +642,7 @@ function handleGPSPosition(position) {
         longitude
     ];
 
-
-    // Update location marker
+    // Update location marker and accuracy circle
 
     if (
         map &&
@@ -675,7 +672,10 @@ function handleGPSPosition(position) {
 
             map.setView(
                 currentPosition,
-                16
+                16,
+                {
+                    animate: false
+                }
             );
 
         } else {
@@ -689,14 +689,22 @@ function handleGPSPosition(position) {
                     ? accuracy
                     : 0
             );
+
+            // FOLLOW ME:
+            // Keep the blue marker at the map centre.
+
+            map.panTo(
+                currentPosition,
+                {
+                    animate: false
+                }
+            );
         }
     }
-
 
     if (!journeyActive || journeyPaused) {
         return;
     }
-
 
     // Reject inaccurate GPS fixes
 
@@ -706,12 +714,10 @@ function handleGPSPosition(position) {
     ) {
 
         lastPosition = null;
-
         lastValidPositionTime = null;
 
         return;
     }
-
 
     // First valid GPS position
 
@@ -726,7 +732,6 @@ function handleGPSPosition(position) {
         };
 
         lastValidPositionTime = now;
-
         lastGpsUpdateTime = now;
 
         addRoutePoint(
@@ -737,17 +742,12 @@ function handleGPSPosition(position) {
         return;
     }
 
-
     const elapsedSeconds =
         (now - lastValidPositionTime) / 1000;
-
-
-    // Ignore very short GPS intervals
 
     if (elapsedSeconds < 0.8) {
         return;
     }
-
 
     // Reset after a long GPS interruption
 
@@ -759,7 +759,6 @@ function handleGPSPosition(position) {
         };
 
         lastValidPositionTime = now;
-
         lastGpsUpdateTime = now;
 
         beginNewRouteSegment();
@@ -776,26 +775,16 @@ function handleGPSPosition(position) {
         return;
     }
 
-
     const distanceKm = calculateDistance(
-
         lastPosition.latitude,
-
         lastPosition.longitude,
-
         latitude,
-
         longitude
-
     );
 
     const distanceMetres = distanceKm * 1000;
 
-
     const previousPosition = lastPosition;
-
-
-    // Update GPS baseline
 
     lastPosition = {
         latitude,
@@ -803,9 +792,7 @@ function handleGPSPosition(position) {
     };
 
     lastValidPositionTime = now;
-
     lastGpsUpdateTime = now;
-
 
     // Ignore small GPS movement noise
 
@@ -814,7 +801,6 @@ function handleGPSPosition(position) {
             2.5,
             Math.min(6, accuracy * 0.12)
         );
-
 
     if (distanceMetres < minimumMovementMetres) {
 
@@ -829,14 +815,10 @@ function handleGPSPosition(position) {
         return;
     }
 
-
     // Calculate speed
 
     const calculatedSpeed =
         (distanceKm / elapsedSeconds) * 3600;
-
-
-    // Reject unrealistic speed jumps
 
     if (
         !Number.isFinite(calculatedSpeed) ||
@@ -854,38 +836,28 @@ function handleGPSPosition(position) {
         return;
     }
 
-
-    // Calculate GPS direction of travel
+    // Calculate direction of travel
 
     if (calculatedSpeed >= 1.5) {
 
         gpsCourse = calculateBearing(
-
             previousPosition.latitude,
-
             previousPosition.longitude,
-
             latitude,
-
             longitude
-
         );
 
         gpsCourseTime = now;
 
         if (orientationMode === "direction") {
-
             setMapBearing(gpsCourse);
         }
     }
 
-
     // Accumulate distance and moving time
 
     totalDistance += distanceKm;
-
     totalMovingTime += elapsedSeconds;
-
 
     // Smooth speedometer reading
 
@@ -900,12 +872,9 @@ function handleGPSPosition(position) {
             0.38 * (calculatedSpeed - currentSpeed);
     }
 
-
     if (currentSpeed > maxSpeed) {
-
         maxSpeed = currentSpeed;
     }
-
 
     // Draw blue journey trail
 
@@ -913,7 +882,6 @@ function handleGPSPosition(position) {
         latitude,
         longitude
     );
-
 
     updateJourneyDisplay();
 }
