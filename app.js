@@ -1704,7 +1704,7 @@ console.log(
 
 // =========================================
 // 25. TRAVELMATE JOURNEY PDF REPORT
-// Version 2.0 - Start & End Locations
+// Version 3.0 - Fixed A4 Layout
 // =========================================
 
 function saveJourneyPDF(index) {
@@ -1739,7 +1739,6 @@ function saveJourneyPDF(index) {
     }
 
     const safeJourney = {
-
         activity: journey.activity || "Journey",
         date: journey.date || "",
         distance: journey.distance || "0 km",
@@ -1761,536 +1760,598 @@ function saveJourneyPDF(index) {
         .replace(/</g, "\\u003c");
 
     reportWindow.document.write(`
-        <!DOCTYPE html>
-        <html lang="en">
-
-        <head>
-
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-
-            <title>TravelMate Journey Report</title>
-
-            <link
-                rel="stylesheet"
-                href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-            >
-
-            <style>
-
-                * {
-                    box-sizing: border-box;
-                }
-
-                body {
-                    margin: 0;
-                    font-family: Arial, sans-serif;
-                    color: #172536;
-                    background: #e9eef3;
-                }
-
-                .report-page {
-                    width: 210mm;
-                    min-height: 297mm;
-                    margin: 20px auto;
-                    padding: 22mm;
-                    background: white;
-                    position: relative;
-                    page-break-after: always;
-                }
-
-                .brand {
-                    color: #159B83;
-                    font-size: 30px;
-                    font-weight: bold;
-                    letter-spacing: 2px;
-                }
-
-                .subtitle {
-                    color: #64748b;
-                    margin-top: 8px;
-                }
-
-                h1 {
-                    font-size: 30px;
-                    margin-top: 55px;
-                }
-
-                h2 {
-                    color: #159B83;
-                    border-bottom: 2px solid #159B83;
-                    padding-bottom: 10px;
-                }
-
-                .stat {
-                    padding: 16px;
-                    margin: 14px 0;
-                    background: #f0f5f7;
-                    border-radius: 10px;
-                }
-
-                .stat strong {
-                    display: block;
-                    margin-bottom: 6px;
-                    color: #64748b;
-                    font-size: 12px;
-                }
-
-                .stat span {
-                    font-size: 21px;
-                    font-weight: bold;
-                    overflow-wrap: anywhere;
-                }
-
-                .location-stat {
-                    padding: 12px 16px;
-                    margin: 10px 0;
-                    background: #edf7f4;
-                    border-left: 4px solid #159B83;
-                    border-radius: 8px;
-                }
-
-                .location-stat strong {
-                    display: block;
-                    margin-bottom: 6px;
-                    color: #64748b;
-                    font-size: 12px;
-                }
-
-                .location-stat span {
-                    font-size: 14px;
-                    line-height: 1.5;
-                    overflow-wrap: anywhere;
-                }
-
-                #report-map {
-                    width: 100%;
-                    height: 145mm;
-                    margin-top: 20px;
-                    border-radius: 8px;
-                }
-
-                .footer {
-                    position: absolute;
-                    bottom: 12mm;
-                    left: 22mm;
-                    right: 22mm;
-                    border-top: 1px solid #ddd;
-                    padding-top: 10px;
-                    color: #64748b;
-                    font-size: 11px;
-                }
-
-                .report-actions {
-                    text-align: center;
-                    padding: 20px;
-                }
-
-                .report-actions button {
-                    padding: 14px 22px;
-                    margin: 5px;
-                    border: none;
-                    border-radius: 8px;
-                    background: #159B83;
-                    color: white;
-                    font-weight: bold;
-                    cursor: pointer;
-                }
-
-                @page {
-                    size: A4;
-                    margin: 0;
-                }
-
-                @media print {
-
-                    body {
-                        background: white;
-                    }
-
-                    .report-page {
-                        margin: 0;
-                        width: 210mm;
-                        min-height: 297mm;
-                        box-shadow: none;
-                    }
-
-                    .report-actions {
-                        display: none;
-                    }
-
-                    .leaflet-control-attribution {
-                        font-size: 8px !important;
-                    }
-                }
-
-            </style>
-
-        </head>
-
-        <body>
-
-            <div class="report-actions">
-
-                <button onclick="window.print()">
-                    PRINT / SAVE AS PDF
-                </button>
-
-                <p id="location-status">
-                    Preparing journey locations...
-                </p>
-
-            </div>
-
-
-            <!-- PAGE 1: JOURNEY OVERVIEW -->
-
-            <section class="report-page">
-
-                <div class="brand">TRAVELMATE</div>
-
-                <p class="subtitle">
-                    YOUR JOURNEY. YOUR DIRECTION.
-                </p>
-
-                <h1>Journey Overview</h1>
-
-                <p id="cover-activity"></p>
-
-                <p id="cover-date"></p>
-
-                <div class="location-stat">
-                    <strong>STARTING LOCATION</strong>
-                    <span id="start-location">Finding location...</span>
-                </div>
-
-                <div class="location-stat">
-                    <strong>ENDING LOCATION</strong>
-                    <span id="end-location">Finding location...</span>
-                </div>
-
-                <div class="stat">
-                    <strong>TOTAL DISTANCE</strong>
-                    <span id="cover-distance"></span>
-                </div>
-
-                <div class="stat">
-                    <strong>JOURNEY DURATION</strong>
-                    <span id="cover-duration"></span>
-                </div>
-
-                <div class="footer">
-                    TravelMate Journey Report · Page 1 of 4
-                </div>
-
-            </section>
-
-
-            <!-- PAGE 2: JOURNEY MAP -->
-
-            <section class="report-page">
-
-                <div class="brand">TRAVELMATE</div>
-
-                <h2>Journey Route Map</h2>
-
-                <p>Your recorded GPS trail</p>
-
-                <div id="report-map"></div>
-
-                <div class="footer">
-                    © OpenStreetMap contributors · Page 2 of 4
-                </div>
-
-            </section>
-
-
-            <!-- PAGE 3: PERFORMANCE -->
-
-            <section class="report-page">
-
-                <div class="brand">TRAVELMATE</div>
-
-                <h2>Speed & Performance</h2>
-
-                <div class="stat">
-                    <strong>AVERAGE SPEED</strong>
-                    <span id="average-speed"></span>
-                </div>
-
-                <div class="stat">
-                    <strong>MAXIMUM SPEED</strong>
-                    <span id="maximum-speed"></span>
-                </div>
-
-                <div class="stat">
-                    <strong>TOTAL DISTANCE</strong>
-                    <span id="performance-distance"></span>
-                </div>
-
-                <div class="stat">
-                    <strong>TOTAL DURATION</strong>
-                    <span id="performance-duration"></span>
-                </div>
-
-                <div class="footer">
-                    TravelMate Journey Report · Page 3 of 4
-                </div>
-
-            </section>
-
-
-            <!-- PAGE 4: JOURNEY DETAILS -->
-
-            <section class="report-page">
-
-                <div class="brand">TRAVELMATE</div>
-
-                <h2>Journey Details</h2>
-
-                <div class="stat">
-                    <strong>ACTIVITY TYPE</strong>
-                    <span id="detail-activity"></span>
-                </div>
-
-                <div class="stat">
-                    <strong>JOURNEY DATE</strong>
-                    <span id="detail-date"></span>
-                </div>
-
-                <div class="location-stat">
-                    <strong>STARTING LOCATION</strong>
-                    <span id="detail-start"></span>
-                </div>
-
-                <div class="location-stat">
-                    <strong>ENDING LOCATION</strong>
-                    <span id="detail-end"></span>
-                </div>
-
-                <div class="stat">
-                    <strong>ROUTE RECORDING</strong>
-                    <span id="route-status"></span>
-                </div>
-
-                <p>
-                    Thank you for travelling with TravelMate.
-                </p>
-
-                <div class="footer">
-                    Your Journey. Your Direction. · Page 4 of 4
-                </div>
-
-            </section>
-
-
-            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>
-
-            <script>
-
-                const journey = ${safeDetails};
-                const segments = ${safeSegments};
-
-                const startPoint = ${safeStart};
-                const endPoint = ${safeEnd};
-
-
-                // DISPLAY JOURNEY INFORMATION
-
-                document.getElementById("cover-activity").textContent =
-                    journey.activity;
-
-                document.getElementById("cover-date").textContent =
-                    journey.date;
-
-                document.getElementById("cover-distance").textContent =
-                    journey.distance;
-
-                document.getElementById("cover-duration").textContent =
-                    journey.duration;
-
-                document.getElementById("average-speed").textContent =
-                    journey.averageSpeed;
-
-                document.getElementById("maximum-speed").textContent =
-                    journey.maxSpeed;
-
-                document.getElementById("performance-distance").textContent =
-                    journey.distance;
-
-                document.getElementById("performance-duration").textContent =
-                    journey.duration;
-
-                document.getElementById("detail-activity").textContent =
-                    journey.activity;
-
-                document.getElementById("detail-date").textContent =
-                    journey.date;
-
-                document.getElementById("route-status").textContent =
-                    segments.length
-                        ? "GPS route recorded"
-                        : "No GPS route available";
-
-
-                // REVERSE GEOCODING
-
-                function coordinateText(point) {
-
-                    if (!point) return "Not available";
-
-                    return Number(point[0]).toFixed(5) +
-                        ", " +
-                        Number(point[1]).toFixed(5);
-                }
-
-
-                async function findLocation(point) {
-
-                    if (!point) {
-                        return "Not available";
-                    }
-
-                    const coordinates = coordinateText(point);
-
-                    try {
-
-                        const url =
-                            "https://nominatim.openstreetmap.org/reverse" +
-                            "?format=jsonv2" +
-                            "&lat=" + encodeURIComponent(point[0]) +
-                            "&lon=" + encodeURIComponent(point[1]) +
-                            "&zoom=16";
-
-                        const response = await fetch(url, {
-                            headers: {
-                                "Accept": "application/json"
-                            }
-                        });
-
-                        if (!response.ok) {
-                            throw new Error("Location lookup failed");
-                        }
-
-                        const data = await response.json();
-
-                        return data.display_name || coordinates;
-
-                    } catch (error) {
-
-                        console.warn("Location lookup unavailable:", error);
-
-                        return coordinates;
-                    }
-                }
-
-
-                async function loadLocations() {
-
-                    const status =
-                        document.getElementById("location-status");
-
-                    status.textContent =
-                        "Looking up starting and ending locations...";
-
-                    const startLocation =
-                        await findLocation(startPoint);
-
-                    // Allow a short interval between requests.
-                    await new Promise(resolve =>
-                        setTimeout(resolve, 1100)
-                    );
-
-                    const endLocation =
-                        await findLocation(endPoint);
-
-                    document.getElementById("start-location").textContent =
-                        startLocation;
-
-                    document.getElementById("end-location").textContent =
-                        endLocation;
-
-                    document.getElementById("detail-start").textContent =
-                        startLocation;
-
-                    document.getElementById("detail-end").textContent =
-                        endLocation;
-
-                    status.textContent =
-                        "Journey locations ready.";
-                }
-
-
-                loadLocations();
-
-
-                // CREATE ROUTE MAP
-
-                const map = L.map("report-map");
-
-                L.tileLayer(
-                    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-                    {
-                        attribution: "&copy; OpenStreetMap contributors"
-                    }
-                ).addTo(map);
-
-
-                const bounds = [];
-
-                segments.forEach((segment, index) => {
-
-                    L.polyline(segment, {
-
-                        color: "#087FE5",
-                        weight: 5
-
-                    }).addTo(map);
-
-                    segment.forEach(point => bounds.push(point));
-
-                    if (index === 0 && segment.length) {
-
-                        L.marker(segment[0])
-                            .addTo(map)
-                            .bindPopup("Journey Start");
-                    }
-
-                    if (
-                        index === segments.length - 1 &&
-                        segment.length
-                    ) {
-
-                        L.marker(segment[segment.length - 1])
-                            .addTo(map)
-                            .bindPopup("Journey Finish");
-                    }
-                });
-
-
-                if (bounds.length) {
-
-                    map.fitBounds(bounds, {
-                        padding: [25, 25]
-                    });
-
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>TravelMate Journey Report</title>
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: #172536;
+            background: #e9eef3;
+        }
+
+        /* REPORT CONTROLS */
+
+        .report-actions {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 18px;
+            background: #101C29;
+        }
+
+        .report-actions button {
+            min-height: 44px;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 8px;
+            background: #159B83;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .report-actions .return-button {
+            background: #334155;
+        }
+
+        #location-status {
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-size: 12px;
+            margin: 2px 0;
+        }
+
+        /* FIXED A4 PAGE */
+
+        .report-page {
+            width: 210mm;
+            height: 297mm;
+            min-height: 297mm;
+            max-height: 297mm;
+            margin: 20px auto;
+            padding: 14mm 18mm;
+            background: white;
+            position: relative;
+            overflow: hidden;
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .report-page:last-child {
+            page-break-after: auto;
+            break-after: auto;
+        }
+
+        .brand {
+            color: #159B83;
+            font-size: 28px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin: 5px 0 20px;
+            font-size: 13px;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin: 20px 0;
+        }
+
+        h2 {
+            color: #159B83;
+            border-bottom: 2px solid #159B83;
+            padding-bottom: 9px;
+            margin-top: 16px;
+            font-size: 22px;
+        }
+
+        .stat {
+            padding: 11px 14px;
+            margin: 9px 0;
+            background: #f0f5f7;
+            border-radius: 9px;
+        }
+
+        .stat strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        .stat span {
+            display: block;
+            font-size: 20px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .location-stat {
+            padding: 9px 13px;
+            margin: 8px 0;
+            background: #edf7f4;
+            border-left: 4px solid #159B83;
+            border-radius: 7px;
+        }
+
+        .location-stat strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        .location-stat span {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        #report-map {
+            width: 100%;
+            height: 165mm;
+            margin-top: 12px;
+            border-radius: 8px;
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 9mm;
+            left: 18mm;
+            right: 18mm;
+            border-top: 1px solid #ddd;
+            padding-top: 7px;
+            color: #64748b;
+            font-size: 10px;
+        }
+
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+
+        @media print {
+
+            html,
+            body {
+                width: 210mm;
+                margin: 0;
+                padding: 0;
+                background: white;
+            }
+
+            .report-actions {
+                display: none !important;
+            }
+
+            .report-page {
+                width: 210mm;
+                height: 297mm;
+                min-height: 297mm;
+                max-height: 297mm;
+                margin: 0;
+                padding: 14mm 18mm;
+                box-shadow: none;
+                overflow: hidden;
+                page-break-after: always;
+                break-after: page;
+            }
+
+            .report-page:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+
+            #report-map {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .leaflet-control-attribution {
+                font-size: 8px !important;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- REPORT CONTROLS -->
+
+    <div class="report-actions">
+
+        <button onclick="window.print()">
+            PRINT / SAVE AS PDF
+        </button>
+
+        <button
+            class="return-button"
+            onclick="
+                if (window.opener) {
+                    window.close();
                 } else {
+                    window.location.href = './index.html';
+                }
+            "
+        >
+            RETURN TO TRAVELMATE
+        </button>
 
-                    map.setView([20, 0], 2);
+        <p id="location-status">
+            Preparing journey locations...
+        </p>
+
+    </div>
+
+
+    <!-- PAGE 1: JOURNEY OVERVIEW -->
+
+    <section class="report-page">
+
+        <div class="brand">TRAVELMATE</div>
+
+        <p class="subtitle">
+            YOUR JOURNEY. YOUR DIRECTION.
+        </p>
+
+        <h1>Journey Overview</h1>
+
+        <p id="cover-activity"></p>
+
+        <p id="cover-date"></p>
+
+        <div class="location-stat">
+            <strong>STARTING LOCATION</strong>
+            <span id="start-location">Finding location...</span>
+        </div>
+
+        <div class="location-stat">
+            <strong>ENDING LOCATION</strong>
+            <span id="end-location">Finding location...</span>
+        </div>
+
+        <div class="stat">
+            <strong>TOTAL DISTANCE</strong>
+            <span id="cover-distance"></span>
+        </div>
+
+        <div class="stat">
+            <strong>JOURNEY DURATION</strong>
+            <span id="cover-duration"></span>
+        </div>
+
+        <div class="footer">
+            TravelMate Journey Report · Page 1 of 4
+        </div>
+
+    </section>
+
+
+    <!-- PAGE 2: JOURNEY MAP -->
+
+    <section class="report-page">
+
+        <div class="brand">TRAVELMATE</div>
+
+        <h2>Journey Route Map</h2>
+
+        <p>Your recorded GPS trail</p>
+
+        <div id="report-map"></div>
+
+        <div class="footer">
+            © OpenStreetMap contributors · Page 2 of 4
+        </div>
+
+    </section>
+
+
+    <!-- PAGE 3: PERFORMANCE -->
+
+    <section class="report-page">
+
+        <div class="brand">TRAVELMATE</div>
+
+        <h2>Speed & Performance</h2>
+
+        <div class="stat">
+            <strong>AVERAGE SPEED</strong>
+            <span id="average-speed"></span>
+        </div>
+
+        <div class="stat">
+            <strong>MAXIMUM SPEED</strong>
+            <span id="maximum-speed"></span>
+        </div>
+
+        <div class="stat">
+            <strong>TOTAL DISTANCE</strong>
+            <span id="performance-distance"></span>
+        </div>
+
+        <div class="stat">
+            <strong>TOTAL DURATION</strong>
+            <span id="performance-duration"></span>
+        </div>
+
+        <div class="footer">
+            TravelMate Journey Report · Page 3 of 4
+        </div>
+
+    </section>
+
+
+    <!-- PAGE 4: JOURNEY DETAILS -->
+
+    <section class="report-page">
+
+        <div class="brand">TRAVELMATE</div>
+
+        <h2>Journey Details</h2>
+
+        <div class="stat">
+            <strong>ACTIVITY TYPE</strong>
+            <span id="detail-activity"></span>
+        </div>
+
+        <div class="stat">
+            <strong>JOURNEY DATE</strong>
+            <span id="detail-date"></span>
+        </div>
+
+        <div class="location-stat">
+            <strong>STARTING LOCATION</strong>
+            <span id="detail-start"></span>
+        </div>
+
+        <div class="location-stat">
+            <strong>ENDING LOCATION</strong>
+            <span id="detail-end"></span>
+        </div>
+
+        <div class="stat">
+            <strong>ROUTE RECORDING</strong>
+            <span id="route-status"></span>
+        </div>
+
+        <p>
+            Thank you for travelling with TravelMate.
+        </p>
+
+        <div class="footer">
+            Your Journey. Your Direction. · Page 4 of 4
+        </div>
+
+    </section>
+
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>
+
+    <script>
+
+        const journey = ${safeDetails};
+        const segments = ${safeSegments};
+
+        const startPoint = ${safeStart};
+        const endPoint = ${safeEnd};
+
+
+        // JOURNEY INFORMATION
+
+        document.getElementById("cover-activity").textContent =
+            journey.activity;
+
+        document.getElementById("cover-date").textContent =
+            journey.date;
+
+        document.getElementById("cover-distance").textContent =
+            journey.distance;
+
+        document.getElementById("cover-duration").textContent =
+            journey.duration;
+
+        document.getElementById("average-speed").textContent =
+            journey.averageSpeed;
+
+        document.getElementById("maximum-speed").textContent =
+            journey.maxSpeed;
+
+        document.getElementById("performance-distance").textContent =
+            journey.distance;
+
+        document.getElementById("performance-duration").textContent =
+            journey.duration;
+
+        document.getElementById("detail-activity").textContent =
+            journey.activity;
+
+        document.getElementById("detail-date").textContent =
+            journey.date;
+
+        document.getElementById("route-status").textContent =
+            segments.length
+                ? "GPS route recorded"
+                : "No GPS route available";
+
+
+        // LOCATION LOOKUP
+
+        function coordinateText(point) {
+
+            if (!point) return "Not available";
+
+            return Number(point[0]).toFixed(5) +
+                ", " +
+                Number(point[1]).toFixed(5);
+        }
+
+
+        async function findLocation(point) {
+
+            if (!point) return "Not available";
+
+            const coordinates = coordinateText(point);
+
+            try {
+
+                const url =
+                    "https://nominatim.openstreetmap.org/reverse" +
+                    "?format=jsonv2" +
+                    "&lat=" + encodeURIComponent(point[0]) +
+                    "&lon=" + encodeURIComponent(point[1]) +
+                    "&zoom=16";
+
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    throw new Error("Location lookup failed");
                 }
 
+                const data = await response.json();
 
-                setTimeout(() => {
+                return data.display_name || coordinates;
 
-                    map.invalidateSize();
+            } catch (error) {
 
-                }, 500);
+                console.warn("Location lookup unavailable:", error);
 
-            <\/script>
+                return coordinates;
+            }
+        }
 
-        </body>
 
-        </html>
+        async function loadLocations() {
+
+            const status =
+                document.getElementById("location-status");
+
+            status.textContent =
+                "Looking up journey locations...";
+
+            const startLocation =
+                await findLocation(startPoint);
+
+            await new Promise(resolve =>
+                setTimeout(resolve, 1100)
+            );
+
+            const endLocation =
+                await findLocation(endPoint);
+
+            document.getElementById("start-location").textContent =
+                startLocation;
+
+            document.getElementById("end-location").textContent =
+                endLocation;
+
+            document.getElementById("detail-start").textContent =
+                startLocation;
+
+            document.getElementById("detail-end").textContent =
+                endLocation;
+
+            status.textContent =
+                "Journey locations ready.";
+        }
+
+        loadLocations();
+
+
+        // JOURNEY MAP
+
+        const map = L.map("report-map");
+
+        L.tileLayer(
+            "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+                attribution: "&copy; OpenStreetMap contributors"
+            }
+        ).addTo(map);
+
+
+        const bounds = [];
+
+        segments.forEach((segment, index) => {
+
+            L.polyline(segment, {
+
+                color: "#087FE5",
+                weight: 5
+
+            }).addTo(map);
+
+            segment.forEach(point => bounds.push(point));
+
+            if (index === 0 && segment.length) {
+
+                L.marker(segment[0])
+                    .addTo(map)
+                    .bindPopup("Journey Start");
+            }
+
+            if (
+                index === segments.length - 1 &&
+                segment.length
+            ) {
+
+                L.marker(segment[segment.length - 1])
+                    .addTo(map)
+                    .bindPopup("Journey Finish");
+            }
+        });
+
+
+        if (bounds.length) {
+
+            map.fitBounds(bounds, {
+                padding: [25, 25]
+            });
+
+        } else {
+
+            map.setView([20, 0], 2);
+        }
+
+
+        setTimeout(() => {
+            map.invalidateSize();
+        }, 700);
+
+    <\/script>
+
+</body>
+</html>
     `);
 
     reportWindow.document.close();
