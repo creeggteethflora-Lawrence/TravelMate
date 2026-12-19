@@ -399,7 +399,7 @@ h1 {
 
 /* TABLET AND DESKTOP */
 
-@media (min-width: 700px) {
+@media (min-width: 900px) {
 
     .history-actions {
         grid-template-columns: repeat(4, minmax(0, 1fr));
