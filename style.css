@@ -356,6 +356,61 @@ h1 {
 .history-entry p {
     margin: 5px 0;
 }
+/* =================================
+   Journey History Action Buttons
+   Version 2.0 - Mobile Friendly
+================================= */
+
+.history-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.history-action-button {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 8px;
+    border: none;
+    border-radius: 10px;
+
+    background: var(--green);
+    color: #101C29;
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+
+    cursor: pointer;
+    transition: transform 0.15s ease,
+                opacity 0.15s ease;
+}
+
+.history-action-button:active {
+    transform: scale(0.97);
+    opacity: 0.8;
+}
+
+.history-action-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* TABLET AND DESKTOP */
+
+@media (min-width: 700px) {
+
+    .history-actions {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .history-action-button {
+        min-height: 44px;
+        font-size: 11px;
+    }
+}
 
 /* =================================
    Clear History Button
