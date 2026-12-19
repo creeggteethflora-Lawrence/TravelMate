@@ -63,6 +63,7 @@ let lastDistancePosition = null;
 
 let routeSegments = [];
 let currentRouteLine = null;
+let currentJourneyRouteLayers = [];
 let savedRouteLayers = [];
 
 const routeColor = "#2785FF";
@@ -303,16 +304,23 @@ function createLocationIcon() {
 
 function clearCurrentRoute() {
 
-    if (map && currentRouteLine) {
+    if (map) {
 
-        map.removeLayer(currentRouteLine);
+        currentJourneyRouteLayers.forEach(function(layer) {
+
+            map.removeLayer(layer);
+
+        });
     }
+
+    currentJourneyRouteLayers = [];
 
     currentRouteLine = null;
 
     routeSegments = [];
 
     lastRoutePosition = null;
+    lastDistancePosition = null;
 }
 
 
@@ -320,7 +328,7 @@ function clearSavedRouteLayers() {
 
     if (!map) return;
 
-    savedRouteLayers.forEach(function (layer) {
+    savedRouteLayers.forEach(function(layer) {
 
         map.removeLayer(layer);
 
@@ -348,6 +356,10 @@ function beginNewRouteSegment() {
             lineJoin: "round"
         }
     ).addTo(map);
+
+    // Keep track of every line created during this journey.
+
+    currentJourneyRouteLayers.push(currentRouteLine);
 }
 
 
@@ -393,11 +405,6 @@ function breakRouteSegment() {
     lastRoutePosition = null;
 
     lastDistancePosition = null;
-
-    if (currentRouteLine === null) {
-
-        // The next accepted position starts a new line.
-    }
 }
 
 
@@ -434,8 +441,6 @@ function recordRoutePosition(latitude, longitude, accuracy, now) {
 
     if (elapsed <= 0) return;
 
-    // Long GPS interruptions must not create connecting lines.
-
     if (elapsed > 8) {
 
         breakRouteSegment();
@@ -462,8 +467,6 @@ function recordRoutePosition(latitude, longitude, accuracy, now) {
     const maximumSpeed =
         maximumPlausibleSpeed() / 3.6;
 
-    // Conservative allowance for GPS positioning uncertainty.
-
     const accuracyAllowance = Math.min(
         12,
         Math.max(
@@ -474,9 +477,6 @@ function recordRoutePosition(latitude, longitude, accuracy, now) {
 
     const maximumDistance =
         maximumSpeed * elapsed + accuracyAllowance;
-
-    // A suspicious jump breaks the trail instead of drawing
-    // a misleading line across the map.
 
     if (distanceMetres > maximumDistance) {
 
@@ -491,9 +491,6 @@ function recordRoutePosition(latitude, longitude, accuracy, now) {
 
         return;
     }
-
-    // Ignore small GPS movements without moving the baseline.
-    // This helps accumulate genuine walking movement.
 
     if (distanceMetres < 2) {
 
@@ -1666,7 +1663,16 @@ function stopJourney() {
         displayJourneyHistory();
     }
 
-    updateJourneyDisplay();
+updateJourneyDisplay();
+
+    // Preserve the completed trail on the map,
+    // but keep track of its layers for the next journey.
+
+    savedRouteLayers.push(
+        ...currentJourneyRouteLayers
+    );
+
+    currentJourneyRouteLayers = [];
 
     currentRouteLine = null;
 
