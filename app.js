@@ -211,7 +211,60 @@ function displayJourneyHistory() {
         `
     ).join("");
 }
+// =========================================
+// DELETE ONE JOURNEY
+// =========================================
 
+window.deleteJourney = function(index) {
+
+    if (
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= journeyHistory.length
+    ) {
+        alert("Journey record not found.");
+        return;
+    }
+
+    if (!confirm("Are you sure you want to delete this journey?")) {
+        return;
+    }
+
+    journeyHistory.splice(index, 1);
+
+    saveJourneyHistory();
+
+    displayJourneyHistory();
+
+    console.log("Journey deleted successfully.");
+};
+
+
+// =========================================
+// CLEAR ALL JOURNEY HISTORY
+// =========================================
+
+window.clearAllHistory = function() {
+
+    if (journeyHistory.length === 0) {
+        alert("There are no journeys to clear.");
+        return;
+    }
+
+    if (!confirm(
+        "Are you sure you want to delete ALL journey history?"
+    )) {
+        return;
+    }
+
+    journeyHistory.length = 0;
+
+    saveJourneyHistory();
+
+    displayJourneyHistory();
+
+    console.log("All journey history cleared.");
+};
 
 // -----------------------------------------
 // 4. MAP INITIALISATION
