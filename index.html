@@ -3,21 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <meta name="theme-color" content="#101C29">
+
+    <!-- iPhone Home Screen Settings -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TravelMate">
 
     <title>TravelMate</title>
 
     <!-- PWA Settings -->
-    <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/png" href="icon.png">
-    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="manifest" href="./manifest.json">
+
+    <!-- Original TravelMate Logo -->
+    <link rel="icon" type="image/png" href="./icon.png">
+    <link rel="apple-touch-icon" href="./icon.png" sizes="180x180">
 
     <!-- Leaflet Map -->
     <link rel="stylesheet"
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <!-- TravelMate Design -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
@@ -148,7 +156,7 @@
     <script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
 
     <!-- TravelMate Application -->
-    <script src="app.js"></script>
+    <script src="./app.js"></script>
 
     <!-- Register Service Worker -->
     <script>
@@ -156,15 +164,19 @@
             window.addEventListener("load", function () {
                 navigator.serviceWorker.register("./service-worker.js")
                     .then(function (registration) {
-                        console.log("TravelMate Service Worker registered:",
-                                    registration.scope);
+                        console.log(
+                            "TravelMate Service Worker registered:",
+                            registration.scope
+                        );
                     })
                     .catch(function (error) {
-                        console.error("Service Worker registration failed:",
-                                      error);
+                        console.error(
+                            "Service Worker registration failed:",
+                            error
+                        );
                     });
+            });
         }
-        });
     </script>
 
 </body>
