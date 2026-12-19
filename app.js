@@ -1,7 +1,7 @@
 /* =========================================
    TravelMate - Main Application
-   Version 1.2
-   Improved GPS Trail + Walking Speed
+   Version 1.3
+   Improved GPS Speed + Route Filtering
    Follow Me + Direction-Up Map
 ========================================= */
 
@@ -55,13 +55,11 @@ let maxSpeed = 0;
 let currentSpeed = 0;
 let totalMovingTime = 0;
 
-let lastPosition = null;
-let lastValidPositionTime = null;
 let lastGpsUpdateTime = 0;
-
 let journeyStartDate = null;
 
-// Route tracking
+let lastRoutePosition = null;
+let lastDistancePosition = null;
 
 let routeSegments = [];
 let currentRouteLine = null;
@@ -69,14 +67,9 @@ let savedRouteLayers = [];
 
 const routeColor = "#2785FF";
 
-// Separate route and speed tracking
-
-let lastRoutePosition = null;
-let lastRouteTime = 0;
 let speedSamples = [];
 let stationarySince = null;
-
-let lastDistancePosition = null;
+let lastSpeedCalculationTime = 0;
 
 let orientationMode = "north";
 
@@ -320,7 +313,6 @@ function clearCurrentRoute() {
     routeSegments = [];
 
     lastRoutePosition = null;
-    lastRouteTime = 0;
 }
 
 
@@ -385,14 +377,27 @@ function addRoutePoint(latitude, longitude) {
             longitude
         );
 
-        // Ignore only extremely small duplicate points.
-
-        if (gap < 0.001) return;
+        if (gap < 0.0015) return;
     }
 
     segment.push(point);
 
     currentRouteLine.addLatLng(point);
+}
+
+
+function breakRouteSegment() {
+
+    currentRouteLine = null;
+
+    lastRoutePosition = null;
+
+    lastDistancePosition = null;
+
+    if (currentRouteLine === null) {
+
+        // The next accepted position starts a new line.
+    }
 }
 
 
@@ -407,8 +412,17 @@ function recordRoutePosition(latitude, longitude, accuracy, now) {
 
     if (!lastRoutePosition) {
 
+        if (
+            routeSegments.length === 0 ||
+            routeSegments[routeSegments.length - 1].length > 0
+        ) {
+
+            beginNewRouteSegment();
+        }
+
         lastRoutePosition = current;
-        lastRouteTime = now;
+
+        lastDistancePosition = current;
 
         addRoutePoint(latitude, longitude);
 
@@ -416,23 +430,25 @@ function recordRoutePosition(latitude, longitude, accuracy, now) {
     }
 
     const elapsed =
-        (now - lastRouteTime) / 1000;
+        (now - lastRoutePosition.time) / 1000;
 
-    // Allow short GPS interruptions without breaking the trail.
+    if (elapsed <= 0) return;
 
-    if (elapsed > 25) {
+    // Long GPS interruptions must not create connecting lines.
+
+    if (elapsed > 8) {
+
+        breakRouteSegment();
 
         beginNewRouteSegment();
 
         lastRoutePosition = current;
-        lastRouteTime = now;
+        lastDistancePosition = current;
 
         addRoutePoint(latitude, longitude);
 
         return;
     }
-
-    if (elapsed <= 0) return;
 
     const distanceKm = calculateDistance(
         lastRoutePosition.latitude,
@@ -443,43 +459,59 @@ function recordRoutePosition(latitude, longitude, accuracy, now) {
 
     const distanceMetres = distanceKm * 1000;
 
-    const allowedSpeed =
+    const maximumSpeed =
         maximumPlausibleSpeed() / 3.6;
 
-    const accuracyAllowance =
+    // Conservative allowance for GPS positioning uncertainty.
+
+    const accuracyAllowance = Math.min(
+        12,
         Math.max(
-            12,
-            Math.min(
-                40,
-                accuracy + lastRoutePosition.accuracy
-            )
-        );
+            4,
+            (accuracy + lastRoutePosition.accuracy) * 0.30
+        )
+    );
 
     const maximumDistance =
-        allowedSpeed * elapsed + accuracyAllowance;
+        maximumSpeed * elapsed + accuracyAllowance;
 
-    // Reject obvious GPS jumps without losing the previous baseline.
+    // A suspicious jump breaks the trail instead of drawing
+    // a misleading line across the map.
 
     if (distanceMetres > maximumDistance) {
+
+        breakRouteSegment();
+
+        beginNewRouteSegment();
+
+        lastRoutePosition = current;
+        lastDistancePosition = current;
+
+        addRoutePoint(latitude, longitude);
+
         return;
     }
 
-    lastRoutePosition = current;
-    lastRouteTime = now;
+    // Ignore small GPS movements without moving the baseline.
+    // This helps accumulate genuine walking movement.
 
-    // Record small but genuine movements.
+    if (distanceMetres < 2) {
 
-    if (
-        distanceMetres >= 1 ||
-        elapsed >= 5
-    ) {
-
-        addRoutePoint(latitude, longitude);
+        return;
     }
+
+    totalDistance += distanceKm;
+
+    lastRoutePosition = current;
+    lastDistancePosition = current;
+
+    addRoutePoint(latitude, longitude);
 }
 
 
-// View a previously saved route
+// -----------------------------------------
+// 6. VIEW SAVED JOURNEY ROUTE
+// -----------------------------------------
 
 function viewJourneyRoute(index) {
 
@@ -539,7 +571,7 @@ function viewJourneyRoute(index) {
 
 
 // -----------------------------------------
-// 6. MAP ROTATION
+// 7. MAP ROTATION
 // -----------------------------------------
 
 function setMapBearing(heading) {
@@ -637,7 +669,7 @@ if (mapOrientationButton) {
 
 
 // -----------------------------------------
-// 7. GPS SPEED FILTERING
+// 8. ACTIVITY SPEED LIMITS
 // -----------------------------------------
 
 function maximumPlausibleSpeed() {
@@ -656,40 +688,47 @@ function maximumPlausibleSpeed() {
 }
 
 
+// -----------------------------------------
+// 9. RESET GPS FILTERS
+// -----------------------------------------
+
 function resetSpeedTracking() {
 
     speedSamples = [];
 
     stationarySince = null;
 
-    lastDistancePosition = null;
-
-    lastPosition = null;
-
-    lastValidPositionTime = null;
+    lastSpeedCalculationTime = 0;
 
     currentSpeed = 0;
+
+    lastGpsUpdateTime = 0;
+
+    gpsCourse = null;
+    gpsCourseTime = 0;
 }
 
 
-function calculateFilteredSpeed(latitude, longitude, accuracy, now) {
+// -----------------------------------------
+// 10. INDEPENDENT SPEED CALCULATION
+// -----------------------------------------
 
-    // Speed uses better-quality GPS fixes than route recording.
+function calculateFilteredSpeed(latitude, longitude, accuracy, now) {
 
     if (accuracy > 25) return;
 
     speedSamples.push({
+
         latitude,
         longitude,
         accuracy,
         time: now
-    });
 
-    // Keep a rolling seven-second window.
+    });
 
     speedSamples = speedSamples.filter(function (sample) {
 
-        return now - sample.time <= 7000;
+        return now - sample.time <= 5000;
 
     });
 
@@ -698,14 +737,12 @@ function calculateFilteredSpeed(latitude, longitude, accuracy, now) {
     const newest =
         speedSamples[speedSamples.length - 1];
 
-    // Find a sample at least three seconds old.
-
     let oldest = null;
 
     for (let i = 0; i < speedSamples.length - 1; i++) {
 
         if (
-            newest.time - speedSamples[i].time >= 3000
+            newest.time - speedSamples[i].time >= 2000
         ) {
 
             oldest = speedSamples[i];
@@ -730,32 +767,32 @@ function calculateFilteredSpeed(latitude, longitude, accuracy, now) {
 
     const distanceMetres = distanceKm * 1000;
 
-    // Reduce GPS jitter at walking speed.
-
-    const noiseThreshold =
+    const noiseThreshold = Math.min(
+        3.5,
         Math.max(
             2,
-            Math.min(
-                4.5,
-                (oldest.accuracy + newest.accuracy) * 0.12
-            )
-        );
+            (oldest.accuracy + newest.accuracy) * 0.07
+        )
+    );
+
+    // Stationary detection: a short period with very little
+    // measured movement is treated as a stop.
 
     if (distanceMetres < noiseThreshold) {
 
         if (stationarySince === null) {
 
-            stationarySince = now;
+            stationarySince = oldest.time;
         }
 
-        // Only declare a stop after a sustained stationary period.
-
-        if (now - stationarySince >= 4500) {
+        if (now - stationarySince >= 2500) {
 
             currentSpeed = 0;
 
             updateJourneyDisplay();
         }
+
+        lastSpeedCalculationTime = now;
 
         return;
     }
@@ -768,20 +805,42 @@ function calculateFilteredSpeed(latitude, longitude, accuracy, now) {
     if (
         !Number.isFinite(calculatedSpeed) ||
         calculatedSpeed > maximumPlausibleSpeed()
-    ) return;
+    ) {
 
-    // Reject very small GPS noise while retaining slow walking.
+        return;
+    }
 
     if (calculatedSpeed < 0.5) {
 
         if (stationarySince === null) {
-            stationarySince = now;
+
+            stationarySince = oldest.time;
         }
 
         return;
     }
 
-    // More responsive speedometer smoothing.
+    // Add moving time once per GPS interval, not once per
+    // repeated calculation of the same rolling window.
+
+    if (lastSpeedCalculationTime > 0) {
+
+        const interval =
+            (now - lastSpeedCalculationTime) / 1000;
+
+        if (
+            calculatedSpeed >= 0.8 &&
+            interval > 0 &&
+            interval <= 4
+        ) {
+
+            totalMovingTime += interval;
+        }
+    }
+
+    lastSpeedCalculationTime = now;
+
+    // Smooth speed without making stopping excessively slow.
 
     if (currentSpeed === 0) {
 
@@ -794,21 +853,13 @@ function calculateFilteredSpeed(latitude, longitude, accuracy, now) {
     }
 
     if (currentSpeed < 0.3) {
+
         currentSpeed = 0;
     }
 
     if (currentSpeed > maxSpeed) {
+
         maxSpeed = currentSpeed;
-    }
-
-    // Estimate moving time from the speed window.
-
-    if (currentSpeed >= 0.8) {
-
-        totalMovingTime += Math.min(
-            elapsedSeconds,
-            3
-        );
     }
 
     updateJourneyDisplay();
@@ -816,7 +867,7 @@ function calculateFilteredSpeed(latitude, longitude, accuracy, now) {
 
 
 // -----------------------------------------
-// 8. START GPS TRACKING
+// 11. GPS TRACKING
 // -----------------------------------------
 
 function startGPSTracking() {
@@ -856,7 +907,7 @@ function startGPSTracking() {
 
 
 // -----------------------------------------
-// 9. PROCESS GPS POSITION
+// 12. PROCESS GPS POSITION
 // -----------------------------------------
 
 function handleGPSPosition(position) {
@@ -877,7 +928,7 @@ function handleGPSPosition(position) {
         longitude
     ];
 
-    // Update location marker.
+    // Update the location marker.
 
     if (map) {
 
@@ -924,7 +975,7 @@ function handleGPSPosition(position) {
                 );
             }
 
-            // FOLLOW ME: move the map under the location marker.
+            // FOLLOW ME.
 
             map.panTo(
                 currentPosition,
@@ -937,17 +988,29 @@ function handleGPSPosition(position) {
 
     if (!journeyActive || journeyPaused) return;
 
-    // Allow moderately inaccurate fixes for route recording.
-    // Do not use extremely poor fixes.
+    // Poor-quality GPS fixes are not used for journey data.
 
     if (
         !Number.isFinite(accuracy) ||
-        accuracy > 40
-    ) return;
+        accuracy > 25
+    ) {
+
+        // Do not connect a future point to an old position.
+
+        breakRouteSegment();
+
+        speedSamples = [];
+
+        stationarySince = null;
+
+        lastSpeedCalculationTime = 0;
+
+        return;
+    }
 
     lastGpsUpdateTime = now;
 
-    // Route recording is independent of speed calculation.
+    // Route and distance have their own position filtering.
 
     recordRoutePosition(
         latitude,
@@ -956,50 +1019,7 @@ function handleGPSPosition(position) {
         now
     );
 
-    // Calculate distance using accepted route positions.
-
-    if (
-        lastDistancePosition &&
-        lastRoutePosition &&
-        lastRoutePosition.time === now
-    ) {
-
-        const distanceKm = calculateDistance(
-            lastDistancePosition.latitude,
-            lastDistancePosition.longitude,
-            latitude,
-            longitude
-        );
-
-        const distanceMetres = distanceKm * 1000;
-
-        const distanceNoiseThreshold =
-            Math.max(
-                1.5,
-                Math.min(3, accuracy * 0.08)
-            );
-
-        if (distanceMetres >= distanceNoiseThreshold) {
-
-            totalDistance += distanceKm;
-        }
-
-        lastDistancePosition = {
-            latitude,
-            longitude,
-            time: now
-        };
-
-    } else if (!lastDistancePosition && lastRoutePosition) {
-
-        lastDistancePosition = {
-            latitude,
-            longitude,
-            time: now
-        };
-    }
-
-    // Speed uses a separate rolling GPS window.
+    // Independent speed calculation.
 
     calculateFilteredSpeed(
         latitude,
@@ -1008,45 +1028,37 @@ function handleGPSPosition(position) {
         now
     );
 
-    // Calculate direction from accepted route movement.
+    // Estimate direction using the recent GPS samples.
 
-    if (
-        lastRoutePosition &&
-        lastRoutePosition.time === now
-    ) {
+    if (speedSamples.length >= 2) {
 
-        const previousSample =
-            speedSamples.length > 0
-                ? speedSamples[speedSamples.length - 2]
-                : null;
+        const previous =
+            speedSamples[speedSamples.length - 2];
 
-        if (previousSample) {
+        const courseDistance = calculateDistance(
+            previous.latitude,
+            previous.longitude,
+            latitude,
+            longitude
+        );
 
-            const courseDistance = calculateDistance(
-                previousSample.latitude,
-                previousSample.longitude,
+        if (
+            courseDistance > 0.003 &&
+            currentSpeed >= 1.5
+        ) {
+
+            gpsCourse = calculateBearing(
+                previous.latitude,
+                previous.longitude,
                 latitude,
                 longitude
             );
 
-            if (
-                courseDistance > 0.003 &&
-                currentSpeed >= 1.5
-            ) {
+            gpsCourseTime = now;
 
-                gpsCourse = calculateBearing(
-                    previousSample.latitude,
-                    previousSample.longitude,
-                    latitude,
-                    longitude
-                );
+            if (orientationMode === "direction") {
 
-                gpsCourseTime = now;
-
-                if (orientationMode === "direction") {
-
-                    setMapBearing(gpsCourse);
-                }
+                setMapBearing(gpsCourse);
             }
         }
     }
@@ -1056,7 +1068,7 @@ function handleGPSPosition(position) {
 
 
 // -----------------------------------------
-// 10. STOP GPS TRACKING
+// 13. STOP GPS TRACKING
 // -----------------------------------------
 
 function stopGPSTracking() {
@@ -1074,7 +1086,7 @@ function stopGPSTracking() {
 
 
 // -----------------------------------------
-// 11. DISTANCE CALCULATION
+// 14. DISTANCE CALCULATION
 // -----------------------------------------
 
 function calculateDistance(
@@ -1111,7 +1123,7 @@ function calculateDistance(
 
 
 // -----------------------------------------
-// 12. BEARING CALCULATION
+// 15. BEARING CALCULATION
 // -----------------------------------------
 
 function calculateBearing(
@@ -1150,7 +1162,7 @@ function calculateBearing(
 
 
 // -----------------------------------------
-// 13. TIMER
+// 16. TIMER
 // -----------------------------------------
 
 function formatTime(seconds) {
@@ -1191,17 +1203,19 @@ function updateTimer() {
     durationDisplay.textContent =
         formatTime(elapsed);
 
-    // Clear stale speed if GPS stops updating.
+    // Clear stale speed after a short GPS interruption.
 
     if (
         lastGpsUpdateTime &&
-        Date.now() - lastGpsUpdateTime > 7000 &&
+        Date.now() - lastGpsUpdateTime > 3500 &&
         currentSpeed !== 0
     ) {
 
         currentSpeed = 0;
 
         speedSamples = [];
+
+        stationarySince = null;
 
         updateJourneyDisplay();
     }
@@ -1254,7 +1268,7 @@ function getJourneyDuration() {
 
 
 // -----------------------------------------
-// 14. JOURNEY DISPLAY
+// 17. JOURNEY DISPLAY
 // -----------------------------------------
 
 function updateJourneyDisplay() {
@@ -1281,7 +1295,7 @@ function updateJourneyDisplay() {
 
 
 // -----------------------------------------
-// 15. PACE CALCULATION
+// 18. PACE CALCULATION
 // -----------------------------------------
 
 function updatePace() {
@@ -1354,7 +1368,7 @@ function updatePace() {
 
 
 // -----------------------------------------
-// 16. ACTIVITY MODE
+// 19. ACTIVITY MODE
 // -----------------------------------------
 
 function updateActivityMode() {
@@ -1375,7 +1389,7 @@ activityMode.addEventListener(
 
 
 // -----------------------------------------
-// 17. DIGITAL COMPASS
+// 20. DIGITAL COMPASS
 // -----------------------------------------
 
 function requestCompassPermission() {
@@ -1507,7 +1521,7 @@ function handleCompass(event) {
 
 
 // -----------------------------------------
-// 18. START JOURNEY
+// 21. START JOURNEY
 // -----------------------------------------
 
 startButton.addEventListener(
@@ -1529,13 +1543,6 @@ startButton.addEventListener(
         currentSpeed = 0;
         totalMovingTime = 0;
 
-        lastPosition = null;
-        lastValidPositionTime = null;
-        lastGpsUpdateTime = 0;
-
-        gpsCourse = null;
-        gpsCourseTime = 0;
-
         totalPausedTime = 0;
 
         startTime = Date.now();
@@ -1543,6 +1550,9 @@ startButton.addEventListener(
         journeyStartDate = new Date();
 
         resetSpeedTracking();
+
+        lastRoutePosition = null;
+        lastDistancePosition = null;
 
         clearCurrentRoute();
 
@@ -1570,13 +1580,13 @@ startButton.addEventListener(
 
         requestCompassPermission();
 
-        console.log("TravelMate Version 1.2 Journey Started");
+        console.log("TravelMate Version 1.3 Journey Started");
     }
 );
 
 
 // -----------------------------------------
-// 19. STOP JOURNEY
+// 22. STOP JOURNEY
 // -----------------------------------------
 
 function stopJourney() {
@@ -1667,7 +1677,7 @@ function stopJourney() {
 
 
 // -----------------------------------------
-// 20. PAUSE AND RESUME
+// 23. PAUSE AND RESUME
 // -----------------------------------------
 
 pauseButton.addEventListener(
@@ -1692,14 +1702,15 @@ pauseButton.addEventListener(
             pauseButton.textContent =
                 "RESUME JOURNEY";
 
-            // Preserve existing trail but do not connect across pause.
+            // Preserve the existing trail.
+            // Never connect route points across a pause.
 
             currentRouteLine = null;
 
-            resetSpeedTracking();
-
             lastRoutePosition = null;
-            lastRouteTime = 0;
+            lastDistancePosition = null;
+
+            resetSpeedTracking();
 
             updateJourneyDisplay();
 
@@ -1715,7 +1726,7 @@ pauseButton.addEventListener(
             resetSpeedTracking();
 
             lastRoutePosition = null;
-            lastRouteTime = 0;
+            lastDistancePosition = null;
 
             currentRouteLine = null;
 
@@ -1733,7 +1744,7 @@ pauseButton.addEventListener(
 
 
 // -----------------------------------------
-// 21. INITIALISE APPLICATION
+// 24. INITIALISE APPLICATION
 // -----------------------------------------
 
 displayJourneyHistory();
@@ -1743,5 +1754,5 @@ updateActivityMode();
 updateMapOrientation();
 
 console.log(
-    "TravelMate Version 1.2 Loaded Successfully"
+    "TravelMate Version 1.3 Loaded Successfully"
 );
